@@ -1,0 +1,66 @@
+name: Build APK
+
+on:
+    workflow_dispatch:
+    push:
+        branches: [master]
+
+jobs:
+    build:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  path: SmartTwitchTV
+
+            # The app player uses the author's fork of AndroidX Media, it must sit next to the app
+            - uses: actions/checkout@v4
+              with:
+                  repository: fgl27/media
+                  ref: release
+                  path: media
+
+            - uses: actions/setup-java@v4
+              with:
+                  distribution: temurin
+                  java-version: '17'
+
+            # Put the web app inside the APK, without this the APK downloads the original author's web app
+            - name: Copy web app into the APK
+              working-directory: SmartTwitchTV
+              run: |
+                  npm install --no-save shelljs
+                  node release/scripts/up_assets.js
+
+            # Placeholder Firebase config so the build works, crash reports are not sent anywhere
+            - name: Create placeholder google-services.json
+              working-directory: SmartTwitchTV/apk/app
+              run: |
+                  python3 - <<'PY'
+                  import json
+                  def client(package):
+                      return {
+                          "client_info": {
+                              "mobilesdk_app_id": "1:000000000000:android:0000000000000000",
+                              "android_client_info": {"package_name": package},
+                          },
+                          "api_key": [{"current_key": "AIza" + "0" * 35}],
+                      }
+                  config = {
+                      "project_info": {"project_number": "000000000000", "project_id": "local-build"},
+                      "client": [client("com.fgl27.twitch"), client("com.fgl27.twitch.debug")],
+                      "configuration_version": "1",
+                  }
+                  json.dump(config, open("google-services.json", "w"))
+                  PY
+
+            - name: Build
+              working-directory: SmartTwitchTV/apk
+              run: |
+                  chmod +x gradlew
+                  ./gradlew :app:assembleDebug --no-daemon
+
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: SmartTwitchTV-apk
+                  path: SmartTwitchTV/apk/app/build/outputs/apk/debug/*.apk
