@@ -980,4 +980,12 @@ function ru_RULang() {
     STR_BACKUP_SYNC_ENABLE = 'Включить синхронизацию';
     STR_BACKUP_SYNC_ENABLE_SUMMARY =
         'Если установлено ДА, приложение будет автоматически синхронизировать информацию пользователя между устройствами';
+    STR_AUTO_CLAIM_BONUS = 'Автосбор бонусных баллов канала';
+    STR_AUTO_CLAIM_BONUS_SUMMARY = 'Забирать сундучок во время прямого эфира. Нужна авторизация.';
+    STR_AUTO_CLAIM_DROPS = 'Автосбор дропов';
+    STR_AUTO_CLAIM_DROPS_SUMMARY = 'Забирать готовые дропы, проверка каждые 5 минут просмотра. Нужна авторизация.';
+    STR_AUTO_CLAIM_NOTIFY = 'Уведомления об автосборе';
+    STR_AUTO_CLAIM_NOTIFY_SUMMARY = 'Показывать сообщение, когда забран сундучок или дроп.';
+    STR_POINTS_BONUS_CLAIMED = 'Бонусные баллы канала получены';
+    STR_POINTS_DROP_CLAIMED = 'Дроп получен';
 }

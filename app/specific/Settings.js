@@ -206,6 +206,18 @@ var Settings_value = {
         values: ['no', 'yes'],
         defaultValue: 1
     },
+    auto_claim_bonus: {
+        values: ['no', 'yes'],
+        defaultValue: 1
+    },
+    auto_claim_drops: {
+        values: ['no', 'yes'],
+        defaultValue: 1
+    },
+    auto_claim_notify: {
+        values: ['no', 'yes'],
+        defaultValue: 1
+    },
     app_animations: {
         //Migrated to dialog
         values: ['no', 'yes'],
@@ -937,6 +949,10 @@ function Settings_SetSettings() {
 
     key = 'app_lang';
     div += Settings_Content(key, Settings_value[key].values, STR_APP_LANG, STR_APP_LANG_SUMMARY);
+
+    div += Settings_Content('auto_claim_bonus', array_no_yes, STR_AUTO_CLAIM_BONUS, STR_AUTO_CLAIM_BONUS_SUMMARY);
+    div += Settings_Content('auto_claim_drops', array_no_yes, STR_AUTO_CLAIM_DROPS, STR_AUTO_CLAIM_DROPS_SUMMARY);
+    div += Settings_Content('auto_claim_notify', array_no_yes, STR_AUTO_CLAIM_NOTIFY, STR_AUTO_CLAIM_NOTIFY_SUMMARY);
 
     //Dialog settings
     div += Settings_Content('backup_sync', [STR_ENTER_TO_OPEN], STR_BACKUP_SYNC, null);

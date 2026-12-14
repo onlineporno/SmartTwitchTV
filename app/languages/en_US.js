@@ -966,4 +966,12 @@ function en_USLang() {
     STR_BACKUP_SYNC_ENABLE = 'Sync across devices';
     STR_BACKUP_SYNC_ENABLE_SUMMARY =
         "Enabling this will add a slight delay to the application's startup process, and is unnecessary if you are using the app in a single device. The app will sync all enabled options below between this device and others using the same Google Drive account. To switch devices and continue watching seamlessly, minimize the app on the current device by pressing the Home key. Then, make sure the app is fully closed on the other device before opening it.";
+    STR_AUTO_CLAIM_BONUS = 'Auto claim bonus channel points';
+    STR_AUTO_CLAIM_BONUS_SUMMARY = 'Claim the bonus chest while a live stream plays. Requires being logged in.';
+    STR_AUTO_CLAIM_DROPS = 'Auto claim drops';
+    STR_AUTO_CLAIM_DROPS_SUMMARY = 'Claim finished drops, checked every 5 minutes of watching. Requires being logged in.';
+    STR_AUTO_CLAIM_NOTIFY = 'Auto claim notifications';
+    STR_AUTO_CLAIM_NOTIFY_SUMMARY = 'Show a message when a bonus or a drop is claimed.';
+    STR_POINTS_BONUS_CLAIMED = 'Bonus channel points claimed';
+    STR_POINTS_DROP_CLAIMED = 'Drop claimed';
 }
