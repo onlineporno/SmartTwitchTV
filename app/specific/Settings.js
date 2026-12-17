@@ -1002,7 +1002,7 @@ function Settings_SetSettings() {
     div += Settings_Content('speed_adjust', dis_ena, STR_SPEED_ADJUST, STR_SPEED_ADJUST_SUMMARY);
 
     //Dialog settings
-    //div += Settings_Content('proxy_settings', [STR_ENTER_TO_OPEN], PROXY_SETTINGS, null);
+    div += Settings_Content('proxy_settings', [STR_ENTER_TO_OPEN], PROXY_SETTINGS, null);
     div += Settings_Content('player_extracodecs', [STR_ENTER_TO_OPEN], STR_PLAYER_EXTRA_CODEC, STR_PLAYER_EXTRA_CODEC_SUMMARY);
     div += Settings_Content('blocked_codecs', [STR_ENTER_TO_OPEN], STR_BLOCKED_CODEC, STR_BLOCKED_CODEC_SUMMARY);
 
@@ -1167,7 +1167,7 @@ function Settings_SetDefaults() {
     OSInterface_SetCheckSource(Settings_Obj_default('check_source') === 1);
     Settings_SetPingWarning();
     SettingsColor_SetAnimationStyleRestore();
-    //Settings_proxy_set_start();
+    Settings_proxy_set_start();
     Settings_set_proxy_timeout();
     Settings_set_all_notification();
     Settings_SetLang();
@@ -1547,18 +1547,18 @@ function Settings_set_all_proxy(current) {
     Settings_proxy_set_Type();
 }
 
-// function Settings_proxy_set_start() {
-//     var i = 0,
-//         len = proxyArray.length;
-//     for (i; i < len; i++) {
-//         if (Settings_Obj_default(proxyArray[i]) === 1) {
-//             use_proxy = true;
-//             Settings_proxy_set_current(proxyArray[i]);
-//             break;
-//         }
-//     }
-//     Settings_proxy_set_Type();
-// }
+function Settings_proxy_set_start() {
+    var i = 0,
+        len = proxyArray.length;
+    for (i; i < len; i++) {
+        if (Settings_Obj_default(proxyArray[i]) === 1) {
+            use_proxy = true;
+            Settings_proxy_set_current(proxyArray[i]);
+            break;
+        }
+    }
+    Settings_proxy_set_Type();
+}
 
 function Settings_proxy_set_Type() {
     proxyType = proxyArrayFull[Settings_get_enabled_Proxy()];
@@ -2608,26 +2608,26 @@ function Settings_DialogShowProxy(click) {
 
     var obj = {
         proxy_timeout: {
-            defaultValue: Settings_value.k_twitch.defaultValue,
-            values: Settings_value.k_twitch.values,
+            defaultValue: Settings_value.proxy_timeout.defaultValue,
+            values: Settings_value.proxy_timeout.values,
             title: STR_PROXY_TIMEOUT,
             summary: STR_PROXY_TIMEOUT_SUMMARY
         },
         T1080: {
-            defaultValue: Settings_value.ttv_lolProxy.defaultValue,
-            values: Settings_value.ttv_lolProxy.values,
+            defaultValue: Settings_value.T1080.defaultValue,
+            values: Settings_value.T1080.values,
             title: STR_T1080,
             summary: STR_T1080_SUMMARY
         },
         ttv_lolProxy: {
-            defaultValue: Settings_value.k_twitch.defaultValue,
-            values: Settings_value.k_twitch.values,
+            defaultValue: Settings_value.ttv_lolProxy.defaultValue,
+            values: Settings_value.ttv_lolProxy.values,
             title: STR_TTV_LOL,
             summary: STR_TTV_LOL_SUMMARY
         },
         k_twitch: {
-            defaultValue: Settings_value.ttv_lolProxy.defaultValue,
-            values: Settings_value.ttv_lolProxy.values,
+            defaultValue: Settings_value.k_twitch.defaultValue,
+            values: Settings_value.k_twitch.values,
             title: STR_K_TWITCH,
             summary: STR_K_TWITCH_SUMMARY
         }
