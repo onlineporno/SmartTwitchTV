@@ -1531,12 +1531,12 @@ public class PlayerActivity extends Activity {
         if (mWebView != null) {
             CookieManager.getInstance().removeAllCookies(null);
             CookieManager.getInstance().flush();
-            mWebView.clearCache(true);
             mWebView.clearHistory();
 
-            if (deleteBackground) {
-                DeleteHandler.post(() -> Tools.deleteCache(this));
-            } else {
+            //Keep the WebView HTTP cache when the app only goes to background,
+            //an explicit reset (logout/url reset) still clears it
+            if (!deleteBackground) {
+                mWebView.clearCache(true);
                 Tools.deleteCache(this);
             }
         }
@@ -1851,9 +1851,8 @@ public class PlayerActivity extends Activity {
         websettings.setAllowFileAccessFromFileURLs(true);
         websettings.setAllowUniversalAccessFromFileURLs(true);
         websettings.setUseWideViewPort(true);
-        websettings.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        websettings.setCacheMode(WebSettings.LOAD_DEFAULT);
 
-        mWebView.clearCache(true);
         mWebView.clearHistory();
 
         mWebView.addJavascriptInterface(new WebAppInterface(this), "Android");
@@ -1970,9 +1969,8 @@ public class PlayerActivity extends Activity {
         websettings.setAllowFileAccessFromFileURLs(true);
         websettings.setAllowUniversalAccessFromFileURLs(true);
         websettings.setUseWideViewPort(true);
-        websettings.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        websettings.setCacheMode(WebSettings.LOAD_DEFAULT);
 
-        mWebViewKey.clearCache(true);
         mWebViewKey.clearHistory();
 
         mWebViewKey.addJavascriptInterface(new WebAppInterface(this), "Android");

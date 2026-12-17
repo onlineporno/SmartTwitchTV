@@ -1229,6 +1229,17 @@ function Settings_RestoreAppLang() {
 }
 
 var Settings_AppLang = '';
+//Extra languages are lazy loaded from the local languages folder, only the selected one is parsed
+function Settings_LoadLang(langCode) {
+    var funcName = langCode + 'Lang';
+
+    if (typeof window[funcName] !== 'function') {
+        Main_LoadScriptSync('languages/' + langCode + '.js');
+    }
+
+    if (typeof window[funcName] === 'function') window[funcName]();
+}
+
 function Settings_SetAppLang() {
     // Language is set as (LANGUAGE)_(REGION) in (ISO 639-1)_(ISO 3166-1 alpha-2) eg.; pt_BR Brazil, en_US USA
     // https://en.wikipedia.org/wiki/List_of_ISO_639-1_codes
@@ -1242,12 +1253,12 @@ function Settings_SetAppLang() {
 
     en_USLang();
 
-    if (Main_A_includes_B(app_lang, 'pt_')) pt_BRLang();
-    else if (Main_A_includes_B(app_lang, 'ru_')) ru_RULang();
-    else if (Main_A_includes_B(app_lang, 'es_')) es_ESLang();
-    else if (Main_A_includes_B(app_lang, 'fr_')) fr_FRLang();
-    else if (Main_A_includes_B(app_lang, 'uk_')) uk_UALang();
-    else if (Main_A_includes_B(app_lang, 'tr_')) tr_TRLang();
+    if (Main_A_includes_B(app_lang, 'pt_')) Settings_LoadLang('pt_BR');
+    else if (Main_A_includes_B(app_lang, 'ru_')) Settings_LoadLang('ru_RU');
+    else if (Main_A_includes_B(app_lang, 'es_')) Settings_LoadLang('es_ES');
+    else if (Main_A_includes_B(app_lang, 'fr_')) Settings_LoadLang('fr_FR');
+    else if (Main_A_includes_B(app_lang, 'uk_')) Settings_LoadLang('uk_UA');
+    else if (Main_A_includes_B(app_lang, 'tr_')) Settings_LoadLang('tr_TR');
 
     OSInterface_SetLanguage(app_lang);
 

@@ -29,7 +29,7 @@ jobs:
             - name: Copy web app into the APK
               working-directory: SmartTwitchTV
               run: |
-                  npm install --no-save shelljs
+                  npm install --no-save shelljs terser clean-css
                   node release/scripts/up_assets.js
 
             # Placeholder Firebase config so the build works, crash reports are not sent anywhere

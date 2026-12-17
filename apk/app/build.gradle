@@ -51,6 +51,15 @@ android {
         }
         debug {
             applicationIdSuffix ".debug"
+            //Optimized build: keeps the same application id and signing key as before, but disables
+            //debuggable/WebView debugging and runs R8 to shrink and speed up the APK
+            debuggable false
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles = [
+                    getDefaultProguardFile('proguard-android.txt'),
+                    'proguard-rules.pro'
+            ]
             if (System.getenv('SIGNING_KEYSTORE')) signingConfig signingConfigs.fixed
         }
     }
