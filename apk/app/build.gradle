@@ -26,6 +26,20 @@ android {
 
     }
 
+    //Fixed signing key for the debug build, set by the GitHub workflow with SIGNING_KEYSTORE (a keystore file path),
+    //without it the default Android debug key is used
+    signingConfigs {
+        fixed {
+            def keystorePath = System.getenv('SIGNING_KEYSTORE')
+            if (keystorePath && file(keystorePath).exists()) {
+                storeFile file(keystorePath)
+                storePassword 'android'
+                keyAlias 'androiddebugkey'
+                keyPassword 'android'
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled true
@@ -37,6 +51,7 @@ android {
         }
         debug {
             applicationIdSuffix ".debug"
+            if (System.getenv('SIGNING_KEYSTORE')) signingConfig signingConfigs.fixed
         }
     }
 
