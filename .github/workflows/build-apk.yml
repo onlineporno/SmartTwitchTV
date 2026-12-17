@@ -54,11 +54,32 @@ jobs:
                   json.dump(config, open("google-services.json", "w"))
                   PY
 
+            # A fixed signing key makes every build an update of the previous one (same signature).
+            # It comes from the repository secret KEYSTORE_BASE64, without it the build gets a random key
+            # and can not be installed over an older build.
+            - name: Use the fixed signing key
+              env:
+                  KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+              run: |
+                  if [ -n "$KEYSTORE_BASE64" ]; then
+                      mkdir -p ~/.android
+                      echo "$KEYSTORE_BASE64" | base64 -d > ~/.android/debug.keystore
+                      echo "::notice title=Signing::Using the fixed key from KEYSTORE_BASE64"
+                  else
+                      echo "::warning title=Signing::KEYSTORE_BASE64 secret not set, this build gets a random key"
+                  fi
+
             - name: Build
               working-directory: SmartTwitchTV/apk
               run: |
                   chmod +x gradlew
                   ./gradlew :app:assembleDebug --no-daemon
+
+            - name: Show the signing certificate
+              run: |
+                  APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+                  CERT=$("$APKSIGNER" verify --print-certs SmartTwitchTV/apk/app/build/outputs/apk/debug/*.apk | grep "SHA-256 digest" | head -1)
+                  echo "::notice title=APK signature::$CERT"
 
             - uses: actions/upload-artifact@v4
               with:

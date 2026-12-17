@@ -218,6 +218,10 @@ var Settings_value = {
         values: ['no', 'yes'],
         defaultValue: 1
     },
+    streak_notify: {
+        values: ['no', 'yes'],
+        defaultValue: 1
+    },
     app_animations: {
         //Migrated to dialog
         values: ['no', 'yes'],
@@ -953,6 +957,7 @@ function Settings_SetSettings() {
     div += Settings_Content('auto_claim_bonus', array_no_yes, STR_AUTO_CLAIM_BONUS, STR_AUTO_CLAIM_BONUS_SUMMARY);
     div += Settings_Content('auto_claim_drops', array_no_yes, STR_AUTO_CLAIM_DROPS, STR_AUTO_CLAIM_DROPS_SUMMARY);
     div += Settings_Content('auto_claim_notify', array_no_yes, STR_AUTO_CLAIM_NOTIFY, STR_AUTO_CLAIM_NOTIFY_SUMMARY);
+    div += Settings_Content('streak_notify', array_no_yes, STR_STREAK_NOTIFY, STR_STREAK_NOTIFY_SUMMARY);
 
     //Dialog settings
     div += Settings_Content('backup_sync', [STR_ENTER_TO_OPEN], STR_BACKUP_SYNC, null);

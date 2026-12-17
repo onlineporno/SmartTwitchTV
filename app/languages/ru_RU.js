@@ -988,4 +988,7 @@ function ru_RULang() {
     STR_AUTO_CLAIM_NOTIFY_SUMMARY = 'Показывать сообщение, когда забран сундучок или дроп.';
     STR_POINTS_BONUS_CLAIMED = 'Бонусные баллы канала получены';
     STR_POINTS_DROP_CLAIMED = 'Дроп получен';
+    STR_STREAK_NOTIFY = 'Уведомления о серии просмотров';
+    STR_STREAK_NOTIFY_SUMMARY = 'Показывать сообщение, когда серия просмотров продлена. Экспериментально: зависит от соединения с Twitch, которое может не работать. Нужна авторизация.';
+    STR_STREAK_EXTENDED = 'Серия просмотров продлена +%x';
 }

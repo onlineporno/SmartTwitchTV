@@ -974,4 +974,7 @@ function en_USLang() {
     STR_AUTO_CLAIM_NOTIFY_SUMMARY = 'Show a message when a bonus or a drop is claimed.';
     STR_POINTS_BONUS_CLAIMED = 'Bonus channel points claimed';
     STR_POINTS_DROP_CLAIMED = 'Drop claimed';
+    STR_STREAK_NOTIFY = 'Watch streak notifications';
+    STR_STREAK_NOTIFY_SUMMARY = 'Show a message when your watch streak is extended. Experimental, it relies on a Twitch connection that may not work. Requires being logged in.';
+    STR_STREAK_EXTENDED = 'Watch streak extended +%x';
 }

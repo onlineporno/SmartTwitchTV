@@ -56,10 +56,13 @@ function PlayChannelPoints_Start() {
     if (!PlayChannelPoints_SpadeUrl) PlayChannelPoints_DiscoverSpadeUrl();
 
     PlayChannelPoints_IntervalId = Main_setInterval(PlayChannelPoints_SendMinuteWatched, PlayChannelPoints_IntervalMs, PlayChannelPoints_IntervalId);
+
+    PlayStreak_Open();
 }
 
 function PlayChannelPoints_Stop() {
     Main_clearInterval(PlayChannelPoints_IntervalId);
+    PlayStreak_Close();
 
     PlayChannelPoints_IntervalId = null;
     PlayChannelPoints_Channel = null;
@@ -115,6 +118,7 @@ function PlayChannelPoints_SendMinuteWatched() {
     if (!stream) return;
 
     PlayAutoClaim_Tick(stream.channel_id);
+    PlayStreak_Open();
 
     if (!PlayChannelPoints_SpadeUrl) {
         PlayChannelPoints_DiscoverSpadeUrl();
