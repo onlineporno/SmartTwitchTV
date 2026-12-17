@@ -50,6 +50,31 @@ var proxy_headers = null;
 var proxy_has_parameter = false;
 var proxy_has_token = false;
 
+// ReYohoho proxy (https://github.com/reyohoho/twitch_quality_proxy)
+// The proxy requests the Twitch playback token itself and returns the master playlist,
+// so the user's Twitch OAuth token is never sent to a third-party server.
+var reyohoho_proxy = false;
+var reyohoho_proxy_index = 0;
+var reyohoho_proxy_max_attempts = 2;
+var reyohoho_proxy_servers = [
+    'https://proxy19.rte.net.ru:9443/',
+    'https://proxy6.rte.net.ru/',
+    'https://proxy5.rte.net.ru/',
+    'https://proxy13.rte.net.ru/',
+    'https://proxy7.rte.net.ru/',
+    'https://proxy9.rte.net.ru/',
+    'https://proxy14.rte.net.ru/',
+    'https://proxy15.rte.net.ru/',
+    'https://proxy18.rte.net.ru/',
+    'https://proxy11.rte.net.ru/',
+    'https://proxy8.rte.net.ru/',
+    'https://proxy4.rte.net.ru/',
+    'https://proxy20.rte.net.ru/',
+    'https://proxy10.rte.net.ru/',
+    'https://proxy-backup-ro.rte.net.ru/',
+    'https://proxy17.rte.net.ru/'
+];
+
 //var proxy_ping_url = 'https://api.ttv.lol/ping';
 
 var use_proxy = false;
@@ -139,7 +164,7 @@ function PlayHLS_CheckToken(tokenString) {
         return '0';
     }
 
-    var Token = JSON.parse(tokenString);
+    var Token = typeof tokenString === 'string' ? JSON.parse(tokenString) : tokenString;
 
     if (Token.chansub && Token.chansub.restricted_bitrates) {
         var restricted_bitrates = Token.chansub.restricted_bitrates;
@@ -150,9 +175,11 @@ function PlayHLS_CheckToken(tokenString) {
     return '0';
 }
 
-function PlayHLS_GetPlayListUrl(isLive, Channel_or_VOD_Id, Token, Sig, useProxy) {
+function PlayHLS_GetPlayListUrl(isLive, Channel_or_VOD_Id, Token, Sig, useProxy, proxyState) {
     var url = '',
-        headers;
+        headers,
+        stateParts,
+        stateIndex;
 
     if (isLive) {
         var randomId = parseInt(Math.random() * 10000000000000000);
@@ -164,7 +191,12 @@ function PlayHLS_GetPlayListUrl(isLive, Channel_or_VOD_Id, Token, Sig, useProxy)
         if (useProxy) {
             headers = proxy_headers;
 
-            if (proxy_has_parameter && !proxy_has_token) {
+            if (reyohoho_proxy) {
+                stateParts = (proxyState || '0|0').split('|');
+                stateIndex =
+                    ((parseInt(stateParts[0], 10) || 0) + (parseInt(stateParts[1], 10) || 0)) % reyohoho_proxy_servers.length;
+                url = reyohoho_proxy_servers[stateIndex] + Play_original_live_links + Channel_or_VOD_Id + '.m3u8?' + URL_parameters;
+            } else if (proxy_has_parameter && !proxy_has_token) {
                 url = proxy_url + Channel_or_VOD_Id + '.m3u8' + encodeURIComponent('?' + URL_parameters);
             } else {
                 url = proxy_url + Channel_or_VOD_Id + '.m3u8?token=' + encodeURIComponent(Token) + '&sig=' + Sig + '&' + URL_parameters;
@@ -183,7 +215,18 @@ function PlayHLS_GetPlayListUrl(isLive, Channel_or_VOD_Id, Token, Sig, useProxy)
     return {url: url, headers: headers};
 }
 
-function PlayHLS_PlayListUrl(isLive, Channel_or_VOD_Id, CheckId_y, CheckId_x, callBackSuccess, Token, Sig, useProxy) {
+function PlayHLS_ReyohohoValid(responseText) {
+    return typeof responseText === 'string' && responseText.indexOf('#EXTM3U') === 0 && Main_A_includes_B(responseText, '#EXT-X-STREAM-INF:');
+}
+
+function PlayHLS_ReyohohoIsOffline(status, responseText) {
+    return (
+        (status === 403 || status === 404) &&
+        (!responseText || Main_A_includes_B(responseText, 'not_found: transcode does not exist'))
+    );
+}
+
+function PlayHLS_PlayListUrl(isLive, Channel_or_VOD_Id, CheckId_y, CheckId_x, callBackSuccess, Token, Sig, useProxy, proxyState) {
     // console.log('isLive', isLive);
     // console.log('Channel_or_VOD_Id', Channel_or_VOD_Id);
     // console.log('CheckId_y', CheckId_y);
@@ -193,7 +236,11 @@ function PlayHLS_PlayListUrl(isLive, Channel_or_VOD_Id, CheckId_y, CheckId_x, ca
     // console.log('Sig', Sig);
     // console.log('callBackSuccess', callBackSuccess);
 
-    var urlObj = PlayHLS_GetPlayListUrl(isLive, Channel_or_VOD_Id, Token, Sig, useProxy);
+    if (useProxy && reyohoho_proxy && !proxyState) {
+        proxyState = reyohoho_proxy_index + '|0';
+    }
+
+    var urlObj = PlayHLS_GetPlayListUrl(isLive, Channel_or_VOD_Id, Token, Sig, useProxy, proxyState);
 
     OSInterface_XmlHttpGetFull(
         urlObj.url, //String urlString
@@ -206,7 +253,7 @@ function PlayHLS_PlayListUrl(isLive, Channel_or_VOD_Id, CheckId_y, CheckId_x, ca
         isLive ? '1' : '0', //String check_1
         useProxy ? '1' : '0', // String check_2
         Channel_or_VOD_Id, // String check_3
-        PlayHLS_CheckToken(Token), // String check_4
+        useProxy && reyohoho_proxy ? proxyState : PlayHLS_CheckToken(Token), // String check_4
         CheckId_x, // String check_5
         callBackSuccess, //String callBackSuccess
         null //String callBackError
@@ -229,15 +276,57 @@ function PlayHLS_PlayListUrlResult(result, checkResult, check_1, check_2, check_
         Channel_or_VOD_Id = check_3,
         Checked_Token = check_4,
         CheckId_x = check_5,
-        response = JSON.parse(result);
+        response = JSON.parse(result),
+        isReyohoho = reyohoho_proxy && useProxy,
+        stateParts,
+        stateStart = 0,
+        stateAttempt = 0,
+        isOk;
 
-    if (response.status !== 200) {
-        //in case we fail using proxy restart the process without using proxy
-        if (isLive && useProxy && PlayHLS_CheckProxyResultFail(response.responseText)) {
+    if (isReyohoho) {
+        stateParts = Checked_Token.split('|');
+        stateStart = parseInt(stateParts[0], 10) || 0;
+        stateAttempt = parseInt(stateParts[1], 10) || 0;
+    }
+
+    isOk = response.status === 200 && (!isReyohoho || PlayHLS_ReyohohoValid(response.responseText));
+
+    if (!isOk && isReyohoho) {
+        if (PlayHLS_ReyohohoIsOffline(response.status, response.responseText)) {
+            // Offline or forbidden channel: let the direct request report the real status
+            reyohoho_proxy_index = (stateStart + stateAttempt) % reyohoho_proxy_servers.length;
+            PlayHLS_GetToken(isLive, Channel_or_VOD_Id, CheckId_y, CheckId_x, callBackSuccess, false);
+            return;
+        } else if (stateAttempt + 1 < Math.min(reyohoho_proxy_max_attempts, reyohoho_proxy_servers.length)) {
+            // Failed proxy server: try the next ReYohoho server
+            PlayHLS_PlayListUrl(
+                isLive,
+                Channel_or_VOD_Id,
+                CheckId_y,
+                CheckId_x,
+                callBackSuccess,
+                null,
+                null,
+                true,
+                stateStart + '|' + (stateAttempt + 1)
+            );
+            return;
+        } else if (PlayHLS_CheckProxyResultFail(response.responseText)) {
+            reyohoho_proxy_index = (stateStart + stateAttempt + 1) % reyohoho_proxy_servers.length;
             PlayHLS_GetToken(isLive, Channel_or_VOD_Id, CheckId_y, CheckId_x, callBackSuccess, false);
             return;
         }
+    } else if (!isOk && isLive && useProxy && PlayHLS_CheckProxyResultFail(response.responseText)) {
+        //in case we fail using proxy restart the process without using proxy
+        PlayHLS_GetToken(isLive, Channel_or_VOD_Id, CheckId_y, CheckId_x, callBackSuccess, false);
+        return;
+    } else if (isOk && isReyohoho) {
+        // Remember the working server for the next requests
+        reyohoho_proxy_index = (stateStart + stateAttempt) % reyohoho_proxy_servers.length;
+        proxy_url = reyohoho_proxy_servers[reyohoho_proxy_index];
+    }
 
+    if (!isOk) {
         result = JSON.stringify({
             status: Checked_Token === '1' ? 1 : response.status,
             responseText: response.responseText,
@@ -316,29 +405,59 @@ function PlayHLS_GetPlayListSyncToken(isLive, Channel_or_VOD_Id, useProxy) {
 }
 
 function PlayHLS_GetPlayListSyncUrl(isLive, Channel_or_VOD_Id, useProxy, Token, Sig, tokenObj) {
-    var urlObj = PlayHLS_GetPlayListUrl(isLive, Channel_or_VOD_Id, Token, Sig, useProxy);
+    var isReyohoho = reyohoho_proxy && useProxy,
+        maxAttempts = isReyohoho ? Math.min(reyohoho_proxy_max_attempts, reyohoho_proxy_servers.length) : 1,
+        start = reyohoho_proxy_index,
+        attempt = 0,
+        urlObj,
+        obj,
+        response,
+        isOk;
 
-    var obj = OSInterface_mMethodUrlHeaders(
-        urlObj.url, //urlString
-        DefaultHttpGetTimeout / 2, //timeout
-        null, //postMessage
-        null, //Method
-        0, //checkResult
-        urlObj.headers ? urlObj.headers : null //JsonHeadersArray
-    );
+    for (attempt = 0; attempt < maxAttempts; attempt++) {
+        urlObj = PlayHLS_GetPlayListUrl(isLive, Channel_or_VOD_Id, Token, Sig, useProxy, isReyohoho ? start + '|' + attempt : null);
 
-    if (obj) {
-        var response = JSON.parse(obj);
+        obj = OSInterface_mMethodUrlHeaders(
+            urlObj.url, //urlString
+            useProxy && reyohoho_proxy ? proxy_timeout : DefaultHttpGetTimeout / 2, //timeout
+            null, //postMessage
+            null, //Method
+            0, //checkResult
+            urlObj.headers ? urlObj.headers : null //JsonHeadersArray
+        );
 
-        if (response) {
-            if (response.status === 200) {
-                if (useProxy) {
-                    Main_EventProxy(true);
+        if (obj) {
+            response = JSON.parse(obj);
+
+            if (response) {
+                isOk = response.status === 200 && (!isReyohoho || PlayHLS_ReyohohoValid(response.responseText));
+
+                if (isOk) {
+                    if (isReyohoho) {
+                        reyohoho_proxy_index = (start + attempt) % reyohoho_proxy_servers.length;
+                        proxy_url = reyohoho_proxy_servers[reyohoho_proxy_index];
+                    }
+                    if (useProxy) {
+                        Main_EventProxy(true);
+                    }
+                    return obj;
                 }
-                return obj;
-            } else {
+
+                if (isReyohoho && PlayHLS_ReyohohoIsOffline(response.status, response.responseText)) {
+                    reyohoho_proxy_index = (start + attempt) % reyohoho_proxy_servers.length;
+                    return PlayHLS_GetPlayListSyncToken(isLive, Channel_or_VOD_Id, false);
+                }
+
+                if (isReyohoho && attempt + 1 < maxAttempts) {
+                    // Failed proxy server: try the next ReYohoho server
+                    continue;
+                }
+
                 //in case we fail using proxy restart the process without using proxy
                 if (isLive && useProxy && PlayHLS_CheckProxyResultFail(response.responseText)) {
+                    if (isReyohoho) {
+                        reyohoho_proxy_index = (start + attempt + 1) % reyohoho_proxy_servers.length;
+                    }
                     return PlayHLS_GetPlayListSyncToken(isLive, Channel_or_VOD_Id, false);
                 } else {
                     return JSON.stringify({
@@ -349,6 +468,11 @@ function PlayHLS_GetPlayListSyncUrl(isLive, Channel_or_VOD_Id, useProxy, Token, 
                 }
             }
         }
+    }
+
+    if (isReyohoho && isLive) {
+        reyohoho_proxy_index = (start + maxAttempts) % reyohoho_proxy_servers.length;
+        return PlayHLS_GetPlayListSyncToken(isLive, Channel_or_VOD_Id, false);
     }
 
     return null;

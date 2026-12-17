@@ -170,6 +170,11 @@ var Settings_value = {
         values: ['no', 'yes'],
         defaultValue: 1
     },
+    reyohoho: {
+        //Migrated to dialog
+        values: ['no', 'yes'],
+        defaultValue: 2
+    },
     restor_playback: {
         values: ['no', 'yes'],
         defaultValue: 2
@@ -1448,6 +1453,7 @@ function Settings_SetDefault(position) {
     else if (position === 'ttv_lolProxy') Settings_set_all_proxy('ttv_lolProxy');
     else if (position === 'k_twitch') Settings_set_all_proxy('k_twitch');
     else if (position === 'T1080') Settings_set_all_proxy('T1080');
+    else if (position === 'reyohoho') Settings_set_all_proxy('reyohoho');
     else if (position === 'vod_seek_min') Settings_check_min_seek();
     else if (position === 'vod_seek_max') Settings_check_max_seek();
     else if (position === 'auto_minimize_inactive') Settings_SetAutoMinimizeTimeout();
@@ -1529,24 +1535,40 @@ function Settings_checkMatureKeyEnter() {
     }
 }
 
-var proxyArray = ['k_twitch', 'ttv_lolProxy', 'T1080'];
-var proxyArrayFull = ['k_twitch', 'ttv_lolProxy', 'T1080', 'disabled'];
+var proxyArray = ['reyohoho', 'k_twitch', 'ttv_lolProxy', 'T1080'];
+var proxyArrayFull = ['reyohoho', 'k_twitch', 'ttv_lolProxy', 'T1080', 'disabled'];
 var proxyType = 'disabled';
 
 function Settings_set_all_proxy(current) {
-    var currentEnable = Settings_Obj_default(current) === 1;
+    var currentEnable = Settings_Obj_default(current) === 1,
+        active = null,
+        i = 0,
+        len = proxyArray.length;
 
     use_proxy = currentEnable;
 
     if (currentEnable) {
         Settings_proxy_set_current(current);
 
-        var i = 0,
-            len = proxyArray.length;
         for (i; i < len; i++) {
             if (proxyArray[i] !== current && Settings_Obj_default(proxyArray[i]) === 1) {
                 Settings_DialogRightLeftAfter(proxyArray[i], -1, true);
             }
+        }
+    } else {
+        // Another proxy may still be enabled (for example when upgrading from an older version)
+        for (i = 0; i < len; i++) {
+            if (proxyArray[i] !== current && Settings_Obj_default(proxyArray[i]) === 1) {
+                active = proxyArray[i];
+                break;
+            }
+        }
+
+        if (active) {
+            use_proxy = true;
+            Settings_proxy_set_current(active);
+        } else {
+            reyohoho_proxy = false;
         }
     }
     Settings_proxy_set_Type();
@@ -1555,6 +1577,7 @@ function Settings_set_all_proxy(current) {
 function Settings_proxy_set_start() {
     var i = 0,
         len = proxyArray.length;
+    reyohoho_proxy = false;
     for (i; i < len; i++) {
         if (Settings_Obj_default(proxyArray[i]) === 1) {
             use_proxy = true;
@@ -1570,7 +1593,14 @@ function Settings_proxy_set_Type() {
 }
 
 function Settings_proxy_set_current(current) {
-    if (current === 'T1080') {
+    reyohoho_proxy = current === 'reyohoho';
+
+    if (current === 'reyohoho') {
+        proxy_url = reyohoho_proxy_servers[reyohoho_proxy_index];
+        proxy_headers = null;
+        proxy_has_parameter = false;
+        proxy_has_token = false;
+    } else if (current === 'T1080') {
         proxy_url = T1080_proxy;
         proxy_headers = null;
         proxy_has_parameter = true;
@@ -1593,17 +1623,20 @@ function Settings_set_proxy_timeout() {
 }
 
 function Settings_get_enabled_Proxy() {
-    if (Settings_Obj_default('k_twitch') === 1) {
+    if (Settings_Obj_default('reyohoho') === 1) {
         return 0;
     }
-    if (Settings_Obj_default('ttv_lolProxy') === 1) {
+    if (Settings_Obj_default('k_twitch') === 1) {
         return 1;
     }
-    if (Settings_Obj_default('T1080') === 1) {
+    if (Settings_Obj_default('ttv_lolProxy') === 1) {
         return 2;
     }
+    if (Settings_Obj_default('T1080') === 1) {
+        return 3;
+    }
 
-    return 3;
+    return 4;
 }
 
 function Settings_check_min_seek() {
@@ -2610,6 +2643,7 @@ function Settings_DialogShowProxy(click) {
     Settings_value.ttv_lolProxy.values = array_no_yes;
     Settings_value.k_twitch.values = array_no_yes;
     Settings_value.T1080.values = array_no_yes;
+    Settings_value.reyohoho.values = array_no_yes;
 
     var obj = {
         proxy_timeout: {
@@ -2617,6 +2651,12 @@ function Settings_DialogShowProxy(click) {
             values: Settings_value.proxy_timeout.values,
             title: STR_PROXY_TIMEOUT,
             summary: STR_PROXY_TIMEOUT_SUMMARY
+        },
+        reyohoho: {
+            defaultValue: Settings_value.reyohoho.defaultValue,
+            values: Settings_value.reyohoho.values,
+            title: STR_REYOHOHO,
+            summary: STR_REYOHOHO_SUMMARY
         },
         T1080: {
             defaultValue: Settings_value.T1080.defaultValue,

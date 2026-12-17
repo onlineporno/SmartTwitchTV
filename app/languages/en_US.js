@@ -821,6 +821,7 @@ function en_USLang() {
     STR_TTV_LOL = 'TTV LOL';
     STR_K_TWITCH = 'K-Twitch-Bypass';
     STR_T1080 = 'T1080';
+    STR_REYOHOHO = 'ReYohoho';
 
     STR_PROXY_TIMEOUT = 'Proxy timeout (time in seconds)';
     STR_PROXY_TIMEOUT_SUMMARY =
